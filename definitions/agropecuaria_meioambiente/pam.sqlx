@@ -2,7 +2,24 @@ config {
     type:"table",
     schema:"dados_alagoinhas_gold",
     name:"pam_alagoinhas_gold",
-    description:"Dados históricos sobre produção agrícula municipal durante série histórica especificada"
+    description:"Dados históricos sobre produção agrícula municipal durante série histórica especificada",
+
+labels: {
+  autor:"luciano",
+  departamento:"meio-ambiente"
+},
+
+columns:{
+  dimensao_geografica:"Descreve a região geográfica",
+  dimensao_municipio:"Descreve a dimensão/código do município",
+  codigo_medida:"Descreve o código referente a unidade de medida",
+  unidade_medida:"Descreve a unidade de medida a ser calculada, correspondente ao item produzido/colhido",
+  valor:"Descreve o valor correspondente à unidade de medida",
+  codigo_municipio:"Descreve o código IGBE do múnicipio de Alagoinhas",
+  municipio:"Descreve o nome do município analisado",
+  variavel:"Descreve o produto a ser analisado",
+  ano:"Descreve o ano referente aos dados analisados,sendo por completo uma série histórica",
+  unidade:"Descreve a unidade do produto"}
 }
 
 SELECT 
