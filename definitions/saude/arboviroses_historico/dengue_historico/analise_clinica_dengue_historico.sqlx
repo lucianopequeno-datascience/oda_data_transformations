@@ -1,0 +1,63 @@
+config {
+  type: "view",
+  schema: "dados_alagoinhas_gold",
+  name: "analise_clinica_dengue_historico",
+  description: "Realiza a análise de indicadores clínicos e o ranking de recorrência sintomática dos casos históricos de dengue."
+}
+
+WITH base AS (
+
+  SELECT *
+  FROM ${ref("dengue_historico_gold")}
+
+),
+
+sintomas AS (
+
+  SELECT
+    sintoma_item.sintoma,
+    sintoma_item.resposta
+
+  FROM base
+
+  CROSS JOIN UNNEST([
+
+    STRUCT('Febre' AS sintoma, febre AS resposta),
+    STRUCT('Exantema' AS sintoma, exantema AS resposta),
+    STRUCT('Mialgia' AS sintoma, mialgia AS resposta),
+    STRUCT('Cefaleia' AS sintoma, cefaleia AS resposta),
+    STRUCT('Vômito' AS sintoma, vomito AS resposta),
+    STRUCT('Náusea' AS sintoma, nausea AS resposta),
+    STRUCT('Dor nas costas' AS sintoma, dor_costas AS resposta),
+    STRUCT('Conjuntivite' AS sintoma, conjuntvit AS resposta),
+    STRUCT('Artrite' AS sintoma, artrite AS resposta),
+    STRUCT('Artralgia' AS sintoma, artralgia AS resposta),
+    STRUCT('Petéquias' AS sintoma, petequia_n AS resposta),
+    STRUCT('Leucopenia' AS sintoma, leucopenia AS resposta),
+    STRUCT('Prova do laço' AS sintoma, laco AS resposta),
+    STRUCT('Dor retro-orbitária' AS sintoma, dor_retro AS resposta)
+
+  ]) AS sintoma_item
+
+  WHERE sintoma_item.resposta = 'Sim'
+
+),
+
+contagem AS (
+
+  SELECT
+    sintoma,
+    COUNT(*) AS total_casos
+
+  FROM sintomas
+
+  GROUP BY sintoma
+
+)
+
+SELECT
+  RANK() OVER (ORDER BY total_casos DESC) AS ranking_clinico,
+  sintoma,
+  total_casos
+
+FROM contagem
