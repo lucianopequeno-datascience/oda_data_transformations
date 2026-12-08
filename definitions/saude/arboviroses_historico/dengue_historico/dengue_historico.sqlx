@@ -5,4 +5,103 @@ config {
     description:"Dados preliminares tratados sobre dengue em Alagoinhas durante série histórica vigente"
 }
 
-SELECT * FROM ${ref("dengue_historico_silver")}
+SELECT 
+ TP_NOT AS tipo_notificacao,
+ ID_AGRAVO AS id_agravo,
+ SEM_NOT AS semana_notificacao,
+ NU_ANO AS ano,
+ SG_UF_NOT AS sigla_uf_notificacao,
+ ID_UNIDADE AS unidade_notificadora,
+ DT_SIN_PRI AS data_primeiros_sintomas,
+ ANO_NASC AS ano_nascimento_paciente,
+
+ 
+--- tratamento data de notificação
+
+ CASE
+  WHEN REGEXP_CONTAINS(CAST(DT_NOTIFIC AS STRING), r'^\d{8}$')
+    THEN SAFE.PARSE_DATE('%Y%m%d', CAST(DT_NOTIFIC AS STRING))
+  WHEN REGEXP_CONTAINS(CAST(DT_NOTIFIC AS STRING), r'^\d{4}-\d{2}-\d{2}$')
+    THEN SAFE.PARSE_DATE('%Y-%m-%d', CAST(DT_NOTIFIC AS STRING))
+  ELSE NULL
+END AS data_notificacao,
+
+--- tratamento de idade
+
+CASE
+  WHEN SAFE_CAST(NU_IDADE_N AS INT64) BETWEEN 4000 AND 4999
+    THEN SAFE_CAST(NU_IDADE_N AS INT64) - 4000
+  WHEN SAFE_CAST(NU_IDADE_N AS INT64) BETWEEN 3000 AND 3999
+    THEN CAST(MOD(SAFE_CAST(NU_IDADE_N AS INT64), 1000) / 12 AS INT64)
+  WHEN SAFE_CAST(NU_IDADE_N AS INT64) BETWEEN 2000 AND 2999
+    THEN 0
+  WHEN SAFE_CAST(NU_IDADE_N AS INT64) BETWEEN 1000 AND 1999
+    THEN 0
+  ELSE NULL
+END AS idade,
+
+--- tratamento sexo
+
+CASE
+  WHEN UPPER(TRIM(CS_SEXO)) = 'F' THEN 'Feminino'
+  WHEN UPPER(TRIM(CS_SEXO)) = 'M' THEN 'Masculino'
+  WHEN UPPER(TRIM(CS_SEXO)) = 'I' THEN 'Ignorado'
+  ELSE 'Não informado'
+END AS sexo,
+
+--- tratamento situação gestacional
+
+CASE
+  WHEN CS_GESTANT = '1' THEN '1º trimestre'
+  WHEN CS_GESTANT = '2' THEN '2º trimestre'
+  WHEN CS_GESTANT = '3' THEN '3º trimestre'
+  WHEN CS_GESTANT = '4' THEN 'Idade gestacional ignorada'
+  WHEN CS_GESTANT = '5' THEN 'Não'
+  WHEN CS_GESTANT = '6' THEN 'Não se aplica'
+  WHEN CS_GESTANT = '9' THEN 'Ignorado'
+  ELSE 'Não informado'
+END AS situacao_gestacional,
+
+--- tratamento raça/cor
+
+CASE
+  WHEN SAFE_CAST(CS_RACA AS INT64) = 1 THEN 'Branca'
+  WHEN SAFE_CAST(CS_RACA AS INT64) = 2 THEN 'Preta'
+  WHEN SAFE_CAST(CS_RACA AS INT64) = 3 THEN 'Amarela'
+  WHEN SAFE_CAST(CS_RACA AS INT64) = 4 THEN 'Parda'
+  WHEN SAFE_CAST(CS_RACA AS INT64) = 5 THEN 'Indígena'
+  WHEN SAFE_CAST(CS_RACA AS INT64) = 9 THEN 'Ignorado'
+  ELSE 'Não informado'
+END AS raca_cor,
+
+--- tratamento escolaridade
+
+CASE
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 0
+    THEN 'Analfabeto'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 1
+    THEN '1ª a 4ª série incompleta'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 2
+    THEN '4ª série completa'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 3
+    THEN '5ª a 8ª série incompleta'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 4
+    THEN 'Ensino fundamental completo'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 5
+    THEN 'Ensino médio incompleto'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 6
+    THEN 'Ensino médio completo'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 7
+    THEN 'Ensino superior incompleto'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 8
+    THEN 'Ensino superior completo'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 9
+    THEN 'Ignorado'
+  WHEN SAFE_CAST(NULLIF(TRIM(CS_ESCOL_N), '') AS INT64) = 10
+    THEN 'Não se aplica'
+  ELSE 'Não informado'
+END AS escolaridade,
+
+
+
+ FROM ${ref("dengue_historico_silver")}
