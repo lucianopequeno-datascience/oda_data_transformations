@@ -1,0 +1,12 @@
+config {
+    type:"view",
+    schema:"dados_alagoinhas_gold",
+    name:"contador_dengue_historico",
+    description:"Realiza a contagem da primeira e última notificação de dengue durante a série histórica vigente"
+}
+
+SELECT 
+  MAX(data_notificacao) AS ultima_notificacao,
+  MIN(data_notificacao) AS primeira_notificacao,
+
+FROM ${ref("dengue_historico_gold")}
