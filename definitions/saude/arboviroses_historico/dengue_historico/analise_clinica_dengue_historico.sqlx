@@ -1,8 +1,9 @@
+
 config {
   type: "view",
-  schema: "dados_alagoinhas_gold",
+  schema: "dengue_alagoinhas_gold",
   name: "analise_clinica_dengue_historico",
-  description: "Realiza a análise de indicadores clínicos e o ranking de recorrência sintomática dos casos históricos de dengue."
+  description: "Realiza a análise de indicadores clínicos e o ranking de recorrência sintomática dos casos históricos de dengue por ano."
 }
 
 WITH base AS (
@@ -15,6 +16,7 @@ WITH base AS (
 sintomas AS (
 
   SELECT
+    base.ano,
     sintoma_item.sintoma,
     sintoma_item.resposta
 
@@ -46,17 +48,26 @@ sintomas AS (
 contagem AS (
 
   SELECT
+    ano,
     sintoma,
     COUNT(*) AS total_casos
 
   FROM sintomas
 
-  GROUP BY sintoma
+  GROUP BY
+    ano,
+    sintoma
 
 )
 
 SELECT
-  RANK() OVER (ORDER BY total_casos DESC) AS ranking_clinico,
+  ano,
+
+  RANK() OVER (
+    PARTITION BY ano
+    ORDER BY total_casos DESC
+  ) AS ranking_clinico,
+
   sintoma,
   total_casos
 
